@@ -15,7 +15,7 @@
 - 架构设计：决定 BFS 探索 + 属性验证 + 反例生成的模块划分
 - 算法选择：选择队列 BFS 而非递归 DFS，便于记录 parent 指针
 - 属性语义：定义 safety = !reachable(bad)、liveness = reachable(target)
-- 质量验证：运行 moon check / moon test 确认 0 错误、9 测试全通过
+- 质量验证：运行 moon check / moon test 确认 0 错误、40 测试全通过
 - 场景设计：互斥锁、生产者-消费者、消息协议三个验证场景
 
 ## 不使用的部分
@@ -27,5 +27,5 @@
 
 ```
 moon check   # Finished, 0 errors
-moon test    # Total tests: 9, passed: 9, failed: 0
+moon test    # Total tests: 40, passed: 40, failed: 0
 ```

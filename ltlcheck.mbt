@@ -71,7 +71,9 @@ pub fn check_globally(system : System, atom : String) -> Bool {
   all_ok && holds_atom(system.initial, atom)
 }
 
-/// 验证简单 LTL 公式（不支持嵌套的复杂公式）。
+/// 兼容层入口：仅支持单原子公式的近似检查。
+/// 已弃用：复合公式会退化为首个原子的可达性查询，可能把不成立的属性判为通过。
+/// 新代码请使用 `check_full` 或 `check_full_fair`。
 pub fn check_simple(system : System, formula : LtlFormula) -> LtlResult {
   let checked = reachable(system).len()
   let mut satisfied = false
@@ -112,7 +114,7 @@ pub fn check_liveness(system : System, target_atom : String) -> LtlResult {
   LtlResult::new(satisfied, witness, checked)
 }
 
-/// 批量验证多个原子命题。
+/// 兼容层批量入口：基于已弃用的 `check_simple`，仅用于旧代码兼容。
 pub fn check_batch(system : System, atoms : Array[String]) -> Array[LtlResult] {
   let results : Array[LtlResult] = []
   for atom in atoms {

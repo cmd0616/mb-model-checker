@@ -363,3 +363,123 @@ test "轨迹分析：路径长度统计" {
   assert_eq(max_len, 3)
   assert_eq(avg, 2)
 }
+
+test "完整 LTL：NNF 与派生算子展开" {
+  assert_eq(normalize(LtlFormula::eventually(LtlFormula::atomic("p"))).to_text(), "true U p")
+  assert_eq(normalize(LtlFormula::always(LtlFormula::atomic("p"))).to_text(), "false R p")
+  assert_eq(normalize(LtlFormula::not_(LtlFormula::eventually(LtlFormula::atomic("p")))).to_text(), "false R !p")
+  assert_eq(normalize(LtlFormula::not_(LtlFormula::until(LtlFormula::atomic("a"), LtlFormula::atomic("b")))).to_text(), "!a R !b")
+}
+
+test "完整 LTL：Büchi 自动机接受集合" {
+  let automaton = build_buchi(LtlFormula::eventually(LtlFormula::atomic("done")))
+  assert_eq(automaton.nodes.length() > 0, true)
+  assert_eq(automaton.accepting.length(), 1)
+  assert_eq(automaton.edges.length() > 0, true)
+}
+
+test "完整 LTL：安全、活性与复合公式" {
+  let s = protocol_system()
+  let safety = check_full(s, LtlFormula::always(LtlFormula::not_(LtlFormula::atomic("lost"))))
+  assert_eq(safety.status == CheckStatus::satisfied(), true)
+  assert_eq(safety.satisfied, true)
+  let liveness = check_full(s, LtlFormula::eventually(LtlFormula::atomic("done")))
+  assert_eq(liveness.status == CheckStatus::satisfied(), true)
+  let compound = LtlFormula::and_(
+    LtlFormula::always(LtlFormula::not_(LtlFormula::atomic("lost"))),
+    LtlFormula::eventually(LtlFormula::atomic("done")),
+  )
+  assert_eq(check_full(s, compound).status == CheckStatus::satisfied(), true)
+}
+
+test "完整 LTL：违反时生成 lasso 反例" {
+  let s = protocol_system()
+  let property = LtlFormula::always(LtlFormula::not_(LtlFormula::atomic("done")))
+  let result = check_full(s, property)
+  assert_eq(result.status == CheckStatus::violated(), true)
+  assert_eq(result.satisfied, false)
+  match result.counterexample {
+    Some(witness) => {
+      assert_eq(witness.cycle.length() > 0, true)
+      assert_eq(describe_lasso(witness).contains("lasso counterexample"), true)
+    }
+    None => assert_eq(false, true)
+  }
+}
+
+test "完整 LTL：状态上限返回 Unknown" {
+  let s = protocol_system()
+  let result = check_full_with_limit(s, LtlFormula::eventually(LtlFormula::atomic("done")), 1)
+  assert_eq(result.status == CheckStatus::unknown(), true)
+  assert_eq(result.satisfied, false)
+}
+
+test "完整 LTL：公平性编码与统一入口" {
+  let s = protocol_system()
+  assert_eq(enabled_at(s, "ready", "send"), true)
+  assert_eq(enabled_at(s, "done", "send"), false)
+  assert_eq(executed_into(s, "sent", "send"), true)
+  let fairness = FairnessSet::new()
+  let _ = fairness.add(FairnessConstraint::weak("send", "done"))
+  let result = check_full_fair(s, LtlFormula::eventually(LtlFormula::atomic("done")), fairness)
+  assert_eq(result.status == CheckStatus::satisfied(), true)
+}
+
+fn bad_reachable_system() -> System {
+  let s = System::new("ready")
+  s.edge("ready", "bad", "bad")
+  s
+}
+
+fn fairness_system() -> System {
+  let s = System::new("ready")
+  s.edge("ready", "spin", "ready")
+  s.edge("ready", "grant", "granted")
+  s.edge("granted", "done", "done")
+  s
+}
+
+test "回归：复合 LTL 不再退化为单原子可达性" {
+  let s = protocol_system()
+  let formula = LtlFormula::and_(
+    LtlFormula::eventually(LtlFormula::atomic("done")),
+    LtlFormula::eventually(LtlFormula::atomic("lost")),
+  )
+  let legacy = check_simple(s, formula)
+  assert_eq(legacy.satisfied, true)
+  let full = check_full(s, formula)
+  assert_eq(full.status == CheckStatus::violated(), true)
+}
+
+test "回归：G !bad 在坏状态可达时不再误判" {
+  let s = bad_reachable_system()
+  let formula = LtlFormula::always(LtlFormula::not_(LtlFormula::atomic("bad")))
+  let legacy = check_simple(s, formula)
+  assert_eq(legacy.satisfied, true)
+  let full = check_full(s, formula)
+  assert_eq(full.status == CheckStatus::violated(), true)
+}
+
+test "公平性差异：无公平违反，加公平后成立" {
+  let s = fairness_system()
+  let property = LtlFormula::eventually(LtlFormula::atomic("done"))
+  assert_eq(check_full(s, property).status == CheckStatus::violated(), true)
+  let fairness = FairnessSet::new()
+  let _ = fairness.add(FairnessConstraint::weak("grant", "granted"))
+  assert_eq(check_full_fair(s, property, fairness).status == CheckStatus::satisfied(), true)
+}
+
+test "LTL 文本解析：运算符优先级与非法输入" {
+  match parse_ltl("G !lost & F done") {
+    Some(formula) => assert_eq(formula.to_text(), "G !lost & F done")
+    None => assert_eq(false, true)
+  }
+  match parse_ltl("(p U q) | !r") {
+    Some(formula) => assert_eq(formula.to_text(), "p U q | !r")
+    None => assert_eq(false, true)
+  }
+  match parse_ltl("p &") {
+    Some(_) => assert_eq(false, true)
+    None => assert_eq(true, true)
+  }
+}

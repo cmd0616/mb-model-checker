@@ -27,3 +27,17 @@ fn demo_stats() -> Unit {
   let st = @mb-model-checker.stats.compute(s)
   println(@mb-model-checker.stats.format(st))
 }
+
+fn demo_full_ltl() -> Unit {
+  let s = @mb-model-checker.System::new("ready")
+  s.edge("ready", "send", "sent")
+  s.edge("sent", "deliver", "delivered")
+  s.edge("delivered", "ack", "done")
+  match @mb-model-checker.parse_ltl("F done") {
+    Some(property) => {
+      let result = @mb-model-checker.check_full(s, property)
+      println("Full LTL satisfied: " + result.satisfied.to_string())
+    }
+    None => println("Invalid LTL formula")
+  }
+}

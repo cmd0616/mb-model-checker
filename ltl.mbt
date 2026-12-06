@@ -11,6 +11,9 @@ pub enum LtlKind {
   Eventually
   Next
   Until
+  Release
+  True
+  False
 }
 
 /// 构造 Atom。
@@ -48,6 +51,9 @@ pub fn LtlKind::name(self : LtlKind) -> String {
     Eventually => "eventually"
     Next => "next"
     Until => "until"
+    Release => "release"
+    True => "true"
+    False => "false"
   }
 }
 
@@ -109,6 +115,21 @@ pub fn LtlFormula::until(lhs : LtlFormula, rhs : LtlFormula) -> LtlFormula {
   LtlFormula::binary(Until, lhs, rhs)
 }
 
+/// 释放（release）。
+pub fn LtlFormula::release(lhs : LtlFormula, rhs : LtlFormula) -> LtlFormula {
+  LtlFormula::binary(Release, lhs, rhs)
+}
+
+/// 恒真。
+pub fn LtlFormula::true_() -> LtlFormula {
+  { kind: True, atom: "", left: None, right: None }
+}
+
+/// 恒假。
+pub fn LtlFormula::false_() -> LtlFormula {
+  { kind: False, atom: "", left: None, right: None }
+}
+
 /// 公式的字符串表示。
 pub fn LtlFormula::to_text(self : LtlFormula) -> String {
   match self.kind {
@@ -120,6 +141,9 @@ pub fn LtlFormula::to_text(self : LtlFormula) -> String {
     And => child_text(self.left) + " & " + child_text(self.right)
     Or => child_text(self.left) + " | " + child_text(self.right)
     Until => child_text(self.left) + " U " + child_text(self.right)
+    Release => child_text(self.left) + " R " + child_text(self.right)
+    True => "true"
+    False => "false"
   }
 }
 
@@ -167,4 +191,44 @@ fn collect_atoms(f : LtlFormula, result : Array[String]) -> Unit {
 /// 在状态集合上验证原子命题：状态名等于命题名则成立。
 pub fn eval_atom(state : String, atom : String) -> Bool {
   state == atom
+}
+
+/// 结构化的公式键，用于自动机节点去重，避免 to_text 的括号歧义。
+pub fn LtlFormula::key(self : LtlFormula) -> String {
+  match self.kind {
+    Atom => "A(" + self.atom + ")"
+    Not => "N(" + child_key(self.left) + ")"
+    And => "K(" + child_key(self.left) + "," + child_key(self.right) + ")"
+    Or => "D(" + child_key(self.left) + "," + child_key(self.right) + ")"
+    Always => "G(" + child_key(self.left) + ")"
+    Eventually => "F(" + child_key(self.left) + ")"
+    Next => "X(" + child_key(self.left) + ")"
+    Until => "U(" + child_key(self.left) + "," + child_key(self.right) + ")"
+    Release => "R(" + child_key(self.left) + "," + child_key(self.right) + ")"
+    True => "T"
+    False => "Z"
+  }
+}
+
+fn child_key(child : LtlFormula?) -> String {
+  match child {
+    Some(f) => f.key()
+    None => "?"
+  }
+}
+
+/// 获取左子公式；不存在时返回恒真公式。
+pub fn LtlFormula::left_or_true(self : LtlFormula) -> LtlFormula {
+  match self.left {
+    Some(f) => f
+    None => LtlFormula::true_()
+  }
+}
+
+/// 获取右子公式；不存在时返回恒真公式。
+pub fn LtlFormula::right_or_true(self : LtlFormula) -> LtlFormula {
+  match self.right {
+    Some(f) => f
+    None => LtlFormula::true_()
+  }
 }
