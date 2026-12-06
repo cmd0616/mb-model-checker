@@ -94,7 +94,7 @@ s.edge("ready", "spin", "ready")
 s.edge("ready", "grant", "granted")
 s.edge("granted", "done", "done")
 
-let property = LtlFormula::eventually(LtlFormula::atomic("done"))
+let property = LtlFormula::eventually(LtlFormula::atom("done"))
 let fair = FairnessSet::new()
 let _ = fair.add(FairnessConstraint::weak("grant", "granted"))
 

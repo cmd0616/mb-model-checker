@@ -44,8 +44,8 @@ s.edge("critical", "release", "idle")
 // 输入 ②：要验证的属性（LTL 公式）
 // 语义：G !deadlock & F critical （永不死锁，且最终进入临界区）
 let f = LtlFormula::and_(
-  LtlFormula::always(LtlFormula::not_(LtlFormula::atomic("deadlock"))),
-  LtlFormula::eventually(LtlFormula::atomic("critical")),
+  LtlFormula::always(LtlFormula::not_(LtlFormula::atom("deadlock"))),
+  LtlFormula::eventually(LtlFormula::atom("critical")),
 )
 
 // 输入 ③（可选）：公平性约束

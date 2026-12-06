@@ -20,7 +20,6 @@ pub fn holds_atom(state : String, atom : String) -> Bool {
 
 /// 验证原子命题：所有可达状态都满足则成立。
 pub fn check_atom_all(system : System, atom : String) -> Bool {
-  let states = reachable(system)
   let mut all_ok = true
   let transitions = system.transitions
   for state in transitions {
@@ -118,7 +117,7 @@ pub fn check_liveness(system : System, target_atom : String) -> LtlResult {
 pub fn check_batch(system : System, atoms : Array[String]) -> Array[LtlResult] {
   let results : Array[LtlResult] = []
   for atom in atoms {
-    let formula = LtlFormula::atomic(atom)
+    let formula = LtlFormula::atom(atom)
     results.push(check_simple(system, formula))
   }
   results

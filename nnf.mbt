@@ -9,9 +9,9 @@ fn nnf(f : LtlFormula, neg : Bool) -> LtlFormula {
   match f.kind {
     Atom =>
       if neg {
-        LtlFormula::not_(LtlFormula::atomic(f.atom))
+        LtlFormula::not_(LtlFormula::atom(f.atom))
       } else {
-        LtlFormula::atomic(f.atom)
+        LtlFormula::atom(f.atom)
       }
     True => if neg { LtlFormula::false_() } else { LtlFormula::true_() }
     False => if neg { LtlFormula::true_() } else { LtlFormula::false_() }

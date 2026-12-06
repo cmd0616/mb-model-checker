@@ -45,8 +45,6 @@ pub fn find_livelocks(system : System) -> Array[String] {
 
 /// 有界性检查：从起点到任意状态的最短距离是否不超过 max。
 pub fn is_bounded(system : System, max_distance : Int) -> Bool {
-  let states = all_states(system)
-  let mut i = 0
   for t in system.transitions {
     let d1 = shortest_distance(system, t.from)
     let d2 = shortest_distance(system, t.to)
@@ -56,7 +54,6 @@ pub fn is_bounded(system : System, max_distance : Int) -> Bool {
     if d2 >= 0 && d2 > max_distance {
       return false
     }
-    i += 1
   }
   true
 }
@@ -73,11 +70,6 @@ pub fn are_mutually_exclusive(system : System, s1 : String, s2 : String) -> Bool
 
 /// 完整性检查：每个状态是否有出边或为终止态。
 pub fn is_well_formed(system : System) -> Bool {
-  let all = all_states(system)
-  let mut i = 0
-  for t in system.transitions {
-    i += 1
-  }
   for t in system.transitions {
     let outgoing = outgoing_labels(system, t.from)
     let incoming = incoming_states(system, t.from)

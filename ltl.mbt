@@ -66,7 +66,7 @@ pub struct LtlFormula {
 }
 
 /// 构造原子命题。
-pub fn LtlFormula::atomic(name : String) -> LtlFormula {
+pub fn LtlFormula::atom(name : String) -> LtlFormula {
   { kind: Atom, atom: name, left: None, right: None }
 }
 

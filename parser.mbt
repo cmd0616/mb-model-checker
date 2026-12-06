@@ -129,7 +129,7 @@ fn parse_primary(parser : LtlParser) -> LtlFormula? {
     Some(LtlFormula::false_())
   } else if is_identifier(token) {
     let _ = take(parser)
-    Some(LtlFormula::atomic(token))
+    Some(LtlFormula::atom(token))
   } else {
     None
   }

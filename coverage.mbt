@@ -81,7 +81,6 @@ pub fn compute_coverage(system : System) -> CoverageReport {
 
 /// 找出不可达的状态集合。
 pub fn unreachable_states(system : System) -> Array[String] {
-  let all = all_states(system)
   let visited = reachable(system)
   let result : Array[String] = []
   let candidates = system.transitions

@@ -164,7 +164,7 @@ fn consistent(formulas : Array[LtlFormula]) -> Bool {
       return false
     }
     if f.kind == Atom {
-      let negated = LtlFormula::not_(LtlFormula::atomic(f.atom)).key()
+      let negated = LtlFormula::not_(LtlFormula::atom(f.atom)).key()
       if contains_formula_key(formulas, negated) {
         return false
       }
